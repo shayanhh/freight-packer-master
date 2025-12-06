@@ -703,7 +703,7 @@ exports.default = Logger;
 
 
 Object.defineProperty(exports, "__esModule", {
-    value: true
+  value: true
 });
 
 var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
@@ -742,230 +742,236 @@ var colorTemplates = new Map();
 
 var signaler = new _Signaler2.default();
 var signals = {
-    resourcesSet: 'resourcesSet'
+  resourcesSet: "resourcesSet"
 };
 
-var _resources = Symbol('resources');
+var _resources = Symbol("resources");
 
 var Asset = function () {
-    function Asset() {
-        _classCallCheck(this, Asset);
+  function Asset() {
+    _classCallCheck(this, Asset);
+  }
+
+  /** @param {Resources} value */
+
+
+  _createClass(Asset, null, [{
+    key: "SetTextureMap",
+
+
+    /**
+     * @param {string} url
+     * @param {THREE.Material} material
+     * @param {string} mapName
+     * @returns {Promise<THREE.Texture>}
+     */
+    value: function SetTextureMap(url, material, mapName) {
+      return new Promise(function (resolve, reject) {
+        signaler.OnIncludingPrior(signals.resourcesSet, function () {
+          var texture = material[mapName];
+          if (texture instanceof THREE.Texture || texture === null) {
+            material[mapName] = new THREE.TextureLoader().load(Asset.resources.texturesPath + url, resolve, undefined, reject);
+          }
+        });
+      });
     }
 
-    /** @param {Resources} value */
+    /**
+     * @param {Number} color hex
+     */
 
+  }, {
+    key: "CreateSolidMaterialMatte",
+    value: function CreateSolidMaterialMatte(color) {
+      return new Asset.SolidMaterialType({
+        color: color,
+        roughness: 1,
+        metalness: 0.2
+      });
+    }
 
-    _createClass(Asset, null, [{
-        key: "SetTextureMap",
+    /**
+     *
+     * @param {THREE.Geometry|THREE.BufferGeometry} geometry
+     * @param {THREE.Material} [material]
+     */
 
+  }, {
+    key: "CreateMesh",
+    value: function CreateMesh(geometry, material) {
+      geometry = geometry || defaultGeometry;
+      material = material || defaultMeshMaterial;
 
-        /**
-         * @param {string} url 
-         * @param {THREE.Material} material 
-         * @param {string} mapName 
-         * @returns {Promise<THREE.Texture>}
-         */
-        value: function SetTextureMap(url, material, mapName) {
-            return new Promise(function (resolve, reject) {
-                signaler.OnIncludingPrior(signals.resourcesSet, function () {
-                    var texture = material[mapName];
-                    if (texture instanceof THREE.Texture || texture === null) {
-                        material[mapName] = new THREE.TextureLoader().load(Asset.resources.texturesPath + url, resolve, undefined, reject);
-                    }
-                });
-            });
-        }
+      var mesh = new THREE.Mesh(geometry, material);
+      return mesh;
+    }
+  }, {
+    key: "RestoreMaterial",
+    value: function RestoreMaterial(material, modified) {
+      if (modified === undefined) return;
 
-        /**
-         * @param {Number} color hex
-         */
-
-    }, {
-        key: "CreateSolidMaterialMatte",
-        value: function CreateSolidMaterialMatte(color) {
-            return new Asset.SolidMaterialType({ color: color, roughness: 1, metalness: .2 });
-        }
-
-        /**
-         * 
-         * @param {THREE.Geometry|THREE.BufferGeometry} geometry 
-         * @param {THREE.Material} [material]
-         */
-
-    }, {
-        key: "CreateMesh",
-        value: function CreateMesh(geometry, material) {
-            geometry = geometry || defaultGeometry;
-            material = material || defaultMeshMaterial;
-
-            var mesh = new THREE.Mesh(geometry, material);
-            return mesh;
-        }
-    }, {
-        key: "RestoreMaterial",
-        value: function RestoreMaterial(material, modified) {
-            if (modified === undefined) return;
-
-            var keys = Object.keys(modified);
-            for (var i = 0; i < keys.length; i++) {
-                var key = keys[i];
-                if (material[key] !== undefined) {
-                    if (material[key].setHex) {
-                        /** @type {THREE.Color} */
-                        var color = material.color;
-                        color.setHex(modified[key]);
-                    } else {
-                        material[key] = modified[key];
-                    }
-                }
-            }
-        }
-    }, {
-        key: "SetMaterialFocus",
-        value: function SetMaterialFocus(material, value, modified) {
-
+      var keys = Object.keys(modified);
+      for (var i = 0; i < keys.length; i++) {
+        var key = keys[i];
+        if (material[key] !== undefined) {
+          if (material[key].setHex) {
             /** @type {THREE.Color} */
             var color = material.color;
-            if (color !== undefined) {
-                if (modified) modified.color = color.getHex();
+            color.setHex(modified[key]);
+          } else {
+            material[key] = modified[key];
+          }
+        }
+      }
+    }
+  }, {
+    key: "SetMaterialFocus",
+    value: function SetMaterialFocus(material, value, modified) {
+      /** @type {THREE.Color} */
+      var color = material.color;
+      if (color !== undefined) {
+        if (modified) modified.color = color.getHex();
 
-                var reduce = (value - 1) / 4;
-                color.r = THREE.Math.clamp(color.r - reduce, 0, 1);
-                color.g = THREE.Math.clamp(color.g - reduce, 0, 1);
-                color.b = THREE.Math.clamp(color.b - reduce, 0, 1);
-            }
+        var reduce = (value - 1) / 4;
+        color.r = THREE.Math.clamp(color.r - reduce, 0, 1);
+        color.g = THREE.Math.clamp(color.g - reduce, 0, 1);
+        color.b = THREE.Math.clamp(color.b - reduce, 0, 1);
+      }
 
-            /** @type {Number} */
-            var opacity = material.opacity;
-            if (opacity !== undefined) {
-                if (modified) {
-                    modified.opacity = opacity;
-                    modified.transparent = material.transparent;
-                }
-
-                material.opacity = THREE.Math.clamp(material.opacity * value, 0, 1);;
-                material.transparent = material.opacity < 1;
-            }
+      /** @type {Number} */
+      var opacity = material.opacity;
+      if (opacity !== undefined) {
+        if (modified) {
+          modified.opacity = opacity;
+          modified.transparent = material.transparent;
         }
 
-        /**
-         * @typedef GeometryJSONReturn
-         * @property {THREE.Geometry|THREE.BufferGeometry} geometry
-         * @property {Array<THREE.Material>} [materials]
-         * 
-         * @param {Object} json - Representing Geometry or BufferGeometry json data
-         * @param {string} [texturePath] - optional texture url 
-         * @returns {GeometryJSONReturn}
-         */
+        material.opacity = THREE.Math.clamp(material.opacity * value, 0, 1);
+        material.transparent = material.opacity < 1;
+      }
+    }
 
-    }, {
-        key: "FromGeometryJSON",
-        value: function FromGeometryJSON(json, texturePath) {
-            return jsonLoader.parse(json, texturePath);
+    /**
+     * @typedef GeometryJSONReturn
+     * @property {THREE.Geometry|THREE.BufferGeometry} geometry
+     * @property {Array<THREE.Material>} [materials]
+     *
+     * @param {Object} json - Representing Geometry or BufferGeometry json data
+     * @param {string} [texturePath] - optional texture url
+     * @returns {GeometryJSONReturn}
+     */
+
+  }, {
+    key: "FromGeometryJSON",
+    value: function FromGeometryJSON(json, texturePath) {
+      return jsonLoader.parse(json, texturePath);
+    }
+
+    /**
+     * @param {Object} json
+     * @returns {THREE.Object3D}
+     */
+
+  }, {
+    key: "FromJSON",
+    value: function FromJSON(json) {
+      if (Asset.resources && Asset.resources.texturesPath) {
+        objectLoader.setTexturePath(Asset.resources.texturesPath);
+      }
+      return objectLoader.parse(json);
+    }
+
+    /** @param {THREE.Object3D} object */
+
+  }, {
+    key: "StandardSceneObject",
+    value: function StandardSceneObject(object) {
+      Asset.CastReceiveShadow(object);
+    }
+
+    /** @param {THREE.Object3D} object @param {Boolean} [value] */
+
+  }, {
+    key: "CastReceiveShadow",
+    value: function CastReceiveShadow(object, value) {
+      object.traverse(function (child) {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = value === undefined ? castShadow : value;
+          child.receiveShadow = value === undefined ? receiveShadow : value;
         }
+      });
+    }
 
-        /**
-         * @param {Object} json 
-         * @returns {THREE.Object3D}
-         */
+    /** @param {THREE.Object3D} object @param {Boolean} [value] */
 
-    }, {
-        key: "FromJSON",
-        value: function FromJSON(json) {
-            return objectLoader.parse(json);
+  }, {
+    key: "ReceiveShadow",
+    value: function ReceiveShadow(object, value) {
+      if (value === undefined) value = receiveShadow;
+      object.traverse(function (child) {
+        if (child instanceof THREE.Mesh) {
+          child.receiveShadow = value;
         }
+      });
+    }
 
-        /** @param {THREE.Object3D} object */
+    /** @param {THREE.Object3D} object @param {Boolean} [value] */
 
-    }, {
-        key: "StandardSceneObject",
-        value: function StandardSceneObject(object) {
-            Asset.CastReceiveShadow(object);
+  }, {
+    key: "CastShadow",
+    value: function CastShadow(object, value) {
+      if (value === undefined) value = castShadow;
+      object.traverse(function (child) {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = value;
         }
+      });
+    }
 
-        /** @param {THREE.Object3D} object @param {Boolean} [value] */
+    /**
+     * @param {string} key
+     * @param {Array<string|THREE.Color>} colors
+     */
 
-    }, {
-        key: "CastReceiveShadow",
-        value: function CastReceiveShadow(object, value) {
-            object.traverse(function (child) {
-                if (child instanceof THREE.Mesh) {
-                    child.castShadow = value === undefined ? castShadow : value;
-                    child.receiveShadow = value === undefined ? receiveShadow : value;
-                }
-            });
-        }
+  }, {
+    key: "CreateColorTemplate",
+    value: function CreateColorTemplate(key) {
+      for (var _len = arguments.length, colors = Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
+        colors[_key - 1] = arguments[_key];
+      }
 
-        /** @param {THREE.Object3D} object @param {Boolean} [value] */
+      var template = new (Function.prototype.bind.apply(_ColorTemplate2.default, [null].concat(colors)))();
+      colorTemplates.set(key, template);
+    }
 
-    }, {
-        key: "ReceiveShadow",
-        value: function ReceiveShadow(object, value) {
-            if (value === undefined) value = receiveShadow;
-            object.traverse(function (child) {
-                if (child instanceof THREE.Mesh) {
-                    child.receiveShadow = value;
-                }
-            });
-        }
+    /**
+     * @param {string} key
+     */
 
-        /** @param {THREE.Object3D} object @param {Boolean} [value] */
+  }, {
+    key: "ColorTemplates",
+    value: function ColorTemplates(key) {
+      return colorTemplates.get(key);
+    }
+  }, {
+    key: "resources",
+    set: function set(value) {
+      Asset[_resources] = value;
+      signaler.Dispatch(signals.resourcesSet);
+    },
+    get: function get() {
+      return Asset[_resources];
+    }
+  }]);
 
-    }, {
-        key: "CastShadow",
-        value: function CastShadow(object, value) {
-            if (value === undefined) value = castShadow;
-            object.traverse(function (child) {
-                if (child instanceof THREE.Mesh) {
-                    child.castShadow = value;
-                }
-            });
-        }
-
-        /**
-         * @param {string} key 
-         * @param {Array<string|THREE.Color>} colors 
-         */
-
-    }, {
-        key: "CreateColorTemplate",
-        value: function CreateColorTemplate(key) {
-            for (var _len = arguments.length, colors = Array(_len > 1 ? _len - 1 : 0), _key = 1; _key < _len; _key++) {
-                colors[_key - 1] = arguments[_key];
-            }
-
-            var template = new (Function.prototype.bind.apply(_ColorTemplate2.default, [null].concat(colors)))();
-            colorTemplates.set(key, template);
-        }
-
-        /**
-         * @param {string} key 
-         */
-
-    }, {
-        key: "ColorTemplates",
-        value: function ColorTemplates(key) {
-            return colorTemplates.get(key);
-        }
-    }, {
-        key: "resources",
-        set: function set(value) {
-            Asset[_resources] = value;
-            signaler.Dispatch(signals.resourcesSet);
-        },
-        get: function get() {
-            return Asset[_resources];
-        }
-    }]);
-
-    return Asset;
+  return Asset;
 }();
 
 Asset.SolidMaterialType = SolidMaterialType;
 Asset.TransparentMaterialType = TransparentMaterialType;
 Asset.InvisibleMaterialType = InvisibleMaterialType;
 
-Asset.CreateColorTemplate('Containers', 0x020202, 0x7f7f7f, 0xffffff);
+Asset.CreateColorTemplate("Containers", 0x020202, 0x7f7f7f, 0xffffff);
 
 exports.default = Asset;
 
@@ -1328,7 +1334,7 @@ exports.default = CargoEntry;
 
 
 Object.defineProperty(exports, "__esModule", {
-    value: true
+  value: true
 });
 
 var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
@@ -1345,115 +1351,121 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 
 function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
 
-var type = 'Container';
+var type = "Container";
 
 var combinedVolume = new _ContainingVolume2.default();
 
 var Container = function () {
-    function Container() {
-        _classCallCheck(this, Container);
+  function Container() {
+    _classCallCheck(this, Container);
 
-        /**
-         * Containing volumes array
-         * @type {Array<ContainingVolume>}
-         */
-        this.volumes = [];
+    /**
+     * Containing volumes array
+     * @type {Array<ContainingVolume>}
+     */
+    this.volumes = [];
 
-        _Logger2.default.WarnOnce('Container.constructor', 'label not implemented');
+    _Logger2.default.WarnOnce("Container.constructor", "label not implemented");
+  }
+
+  /** @param {ContainingVolume} volume */
+
+
+  _createClass(Container, [{
+    key: "Add",
+    value: function Add(volume) {
+      this.volumes.push(volume);
     }
 
-    /** @param {ContainingVolume} volume */
+    /**
+     * @param {string} [uid] - You'll rarely need to provide this
+     */
 
+  }, {
+    key: "SetUID",
+    value: function SetUID(uid) {
+      this.uid = uid || THREE.Math.generateUUID();
+      return this.uid;
+    }
+  }, {
+    key: "toJSON",
+    value: function toJSON() {
+      return {
+        type: type,
+        volumes: this.volumes
+      };
+    }
+  }, {
+    key: "ToString",
+    value: function ToString() {
+      var result = type + "[";
+      for (var i = 0, numVolumes = this.volumes.length; i < numVolumes; i++) {
+        result += this.volumes[i].ToString() + (i < numVolumes - 1 ? ", " : "]");
+      }
+      return result;
+    }
+  }, {
+    key: "combinedVolume",
+    get: function get() {
+      var minX = Number.MAX_SAFE_INTEGER,
+          minY = Number.MAX_SAFE_INTEGER,
+          minZ = Number.MAX_SAFE_INTEGER;
 
-    _createClass(Container, [{
-        key: "Add",
-        value: function Add(volume) {
-            this.volumes.push(volume);
-        }
+      var maxX = Number.MIN_SAFE_INTEGER,
+          maxY = Number.MIN_SAFE_INTEGER,
+          maxZ = Number.MIN_SAFE_INTEGER;
 
-        /**
-         * @param {string} [uid] - You'll rarely need to provide this
-         */
+      var combinedWeightCapacity = 0;
 
-    }, {
-        key: "SetUID",
-        value: function SetUID(uid) {
-            this.uid = uid || THREE.Math.generateUUID();
-            return this.uid;
-        }
-    }, {
-        key: "toJSON",
-        value: function toJSON() {
-            return {
-                type: type,
-                volumes: this.volumes
-            };
-        }
-    }, {
-        key: "ToString",
-        value: function ToString() {
-            var result = type + '[';
-            for (var i = 0, numVolumes = this.volumes.length; i < numVolumes; i++) {
-                result += this.volumes[i].ToString() + (i < numVolumes - 1 ? ', ' : ']');
-            }
-            return result;
-        }
-    }, {
-        key: "combinedVolume",
-        get: function get() {
-            var minX = Number.MAX_SAFE_INTEGER,
-                minY = Number.MAX_SAFE_INTEGER,
-                minZ = Number.MAX_SAFE_INTEGER;
+      this.volumes.forEach(function (volume) {
+        var pos = volume.position;
+        var dim = volume.dimensions;
+        if (pos.x < minX) minX = pos.x;
+        if (pos.y < minY) minY = pos.y;
+        if (pos.z < minZ) minZ = pos.z;
+        if (pos.x + dim.width > maxX) maxX = pos.x + dim.width;
+        if (pos.y + dim.height > maxY) maxY = pos.y + dim.height;
+        if (pos.z + dim.length > maxZ) maxZ = pos.z + dim.length;
 
-            var maxX = Number.MIN_SAFE_INTEGER,
-                maxY = Number.MIN_SAFE_INTEGER,
-                maxZ = Number.MIN_SAFE_INTEGER;
+        combinedWeightCapacity += volume.weightCapacity;
+      });
 
-            var combinedWeightCapacity = 0;
+      combinedVolume.container = this;
+      combinedVolume.dimensions.Set(maxX - minX, maxZ - minZ, maxY - minY);
+      combinedVolume.position.set((maxX + minX) / 2, (maxZ + minZ) / 2, (maxY + minY) / 2);
+      combinedVolume.weightCapacity = combinedWeightCapacity;
 
-            this.volumes.forEach(function (volume) {
-                var pos = volume.position;
-                var dim = volume.dimensions;
-                if (pos.x < minX) minX = pos.x;
-                if (pos.y < minY) minY = pos.y;
-                if (pos.z < minZ) minZ = pos.z;
-                if (pos.x + dim.width > maxX) maxX = pos.x + dim.width;
-                if (pos.y + dim.height > maxY) maxY = pos.y + dim.height;
-                if (pos.z + dim.length > maxZ) maxZ = pos.z + dim.length;
+      return combinedVolume;
+    }
+  }, {
+    key: "volume",
+    get: function get() {
+      var index = this.volumes.length - 1;
+      return this.volumes[index];
+    }
+  }], [{
+    key: "FromJSON",
+    value: function FromJSON(data) {
+      if (data.type !== type) console.warn("Data supplied is not: " + type);
 
-                combinedWeightCapacity += volume.weightCapacity;
-            });
+      var container = new Container();
 
-            combinedVolume.container = this;
-            combinedVolume.dimensions.Set(maxX - minX, maxZ - minZ, maxY - minY);
-            combinedVolume.position.set((maxX + minX) / 2, (maxZ + minZ) / 2, (maxY + minY) / 2);
-            combinedVolume.weightCapacity = combinedWeightCapacity;
+      if (!data.volumes || !Array.isArray(data.volumes)) {
+        console.warn("Container.FromJSON: data.volumes is missing or not an array", data);
+        return container;
+      }
 
-            return combinedVolume;
-        }
-    }, {
-        key: "volume",
-        get: function get() {
-            var index = this.volumes.length - 1;
-            return this.volumes[index];
-        }
-    }], [{
-        key: "FromJSON",
-        value: function FromJSON(data) {
-            if (data.type !== type) console.warn('Data supplied is not: ' + type);
+      for (var i = 0, numVolumes = data.volumes.length; i < numVolumes; i++) {
+        var containingVolume = _ContainingVolume2.default.FromJSON(data.volumes[i]);
+        containingVolume.container = container;
+        container.Add(containingVolume);
+      }
 
-            var container = new Container();
-            for (var i = 0, numVolumes = data.volumes.length; i < numVolumes; i++) {
-                var containingVolume = _ContainingVolume2.default.FromJSON(data.volumes[i]);
-                containingVolume.container = container;
-                container.Add(containingVolume);
-            }
+      return container;
+    }
+  }]);
 
-            return container;
-        }
-    }]);
-
-    return Container;
+  return Container;
 }();
 
 exports.default = Container;
@@ -9045,7 +9057,7 @@ exports.PackedContainer = PackedContainer;
 
 
 Object.defineProperty(exports, "__esModule", {
-    value: true
+  value: true
 });
 
 var _typeof = typeof Symbol === "function" && typeof Symbol.iterator === "symbol" ? function (obj) { return typeof obj; } : function (obj) { return obj && typeof Symbol === "function" && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; };
@@ -9072,78 +9084,86 @@ function _interopRequireDefault(obj) { return obj && obj.__esModule ? obj : { de
 
 function _classCallCheck(instance, Constructor) { if (!(instance instanceof Constructor)) { throw new TypeError("Cannot call a class as a function"); } }
 
-var typeofString = 'string';
+var typeofString = "string";
 
 var yRotation = new THREE.Matrix4().makeRotationY(-Math.PI / 2);
 var tempMatrix4 = new THREE.Matrix4();
 
 var PackingSpaceView = function () {
-    function PackingSpaceView() {
-        _classCallCheck(this, PackingSpaceView);
+  function PackingSpaceView() {
+    _classCallCheck(this, PackingSpaceView);
 
-        this.view = new THREE.Object3D();
+    this.view = new THREE.Object3D();
 
-        /**
-         * @type {Array<ContainerView>}
-         */
-        this.containerViews = [];
+    /**
+     * @type {Array<ContainerView>}
+     */
+    this.containerViews = [];
+  }
+
+  /**
+   * @param {Container} container
+   */
+
+
+  _createClass(PackingSpaceView, [{
+    key: "Add",
+    value: function Add(container) {
+      try {
+        var containerView = _ContainerView2.default.Request(container);
+        if (containerView && containerView.view) {
+          this.view.add(containerView.view);
+          this.containerViews.push(containerView);
+        } else {
+          _Logger2.default.Warn("ContainerView or its view property is undefined for container:", container);
+        }
+      } catch (error) {
+        _Logger2.default.Warn("Failed to create ContainerView:", error, container);
+      }
+    }
+  }, {
+    key: "Clear",
+    value: function Clear() {
+      for (var i = 0; i < this.containerViews.length; i++) {
+        var cv = this.containerViews[i];
+        this.view.remove(cv.view);
+      }
+      this.containerViews.length = 0;
     }
 
-    /** 
-     * @param {Container} container
+    /**
+     * @param {string} containingVolumeUID
      */
 
-
-    _createClass(PackingSpaceView, [{
-        key: "Add",
-        value: function Add(container) {
-            var containerView = _ContainerView2.default.Request(container);
-            this.view.add(containerView.view);
-            this.containerViews.push(containerView);
+  }, {
+    key: "FindContainingVolume",
+    value: function FindContainingVolume(containingVolumeUID) {
+      for (var iCView = 0; iCView < this.containerViews.length; iCView++) {
+        var volumes = this.containerViews[iCView].container.volumes;
+        for (var iCVolume = 0; iCVolume < volumes.length; iCVolume++) {
+          if (volumes[iCVolume].uid === containingVolumeUID) {
+            return volumes[iCVolume];
+          }
         }
-    }, {
-        key: "Clear",
-        value: function Clear() {
-            for (var i = 0; i < this.containerViews.length; i++) {
-                var cv = this.containerViews[i];
-                this.view.remove(cv.view);
-            }
-            this.containerViews.length = 0;
-        }
+      }
+    }
 
-        /**
-         * @param {string} containingVolumeUID 
-         */
+    /**
+     * @param {ContainingVolume} containingVolume
+     */
 
-    }, {
-        key: "FindContainingVolume",
-        value: function FindContainingVolume(containingVolumeUID) {
-            for (var iCView = 0; iCView < this.containerViews.length; iCView++) {
-                var volumes = this.containerViews[iCView].container.volumes;
-                for (var iCVolume = 0; iCVolume < volumes.length; iCVolume++) {
-                    if (volumes[iCVolume].uid === containingVolumeUID) {
-                        return volumes[iCVolume];
-                    }
-                }
-            }
-        }
+  }, {
+    key: "GetMatrix",
+    value: function GetMatrix(containingVolume) {
+      if ((typeof containingVolume === "undefined" ? "undefined" : _typeof(containingVolume)) === typeofString) containingVolume = this.FindContainingVolume(containingVolume);
+      tempMatrix4.identity();
+      tempMatrix4.makeTranslation(containingVolume.position.x - containingVolume.dimensions.width / 2, containingVolume.position.y, containingVolume.position.z - containingVolume.dimensions.length / 2);
+      //tempMatrix4.premultiply(yRotation);
+      return tempMatrix4;
+    }
+  }]);
 
-        /**
-         * @param {ContainingVolume} containingVolume 
-         */
-
-    }, {
-        key: "GetMatrix",
-        value: function GetMatrix(containingVolume) {
-            if ((typeof containingVolume === "undefined" ? "undefined" : _typeof(containingVolume)) === typeofString) containingVolume = this.FindContainingVolume(containingVolume);
-            tempMatrix4.identity();
-            tempMatrix4.makeTranslation(containingVolume.position.x - containingVolume.dimensions.width / 2, containingVolume.position.y, containingVolume.position.z - containingVolume.dimensions.length / 2);
-            //tempMatrix4.premultiply(yRotation);
-            return tempMatrix4;
-        }
-    }]);
-
-    return PackingSpaceView;
+  return PackingSpaceView;
 }();
 
 exports.default = PackingSpaceView;
@@ -9156,7 +9176,7 @@ exports.default = PackingSpaceView;
 
 
 Object.defineProperty(exports, "__esModule", {
-    value: true
+  value: true
 });
 
 var _slicedToArray = function () { function sliceIterator(arr, i) { var _arr = []; var _n = true; var _d = false; var _e = undefined; try { for (var _i = arr[Symbol.iterator](), _s; !(_n = (_s = _i.next()).done); _n = true) { _arr.push(_s.value); if (i && _arr.length === i) break; } } catch (err) { _d = true; _e = err; } finally { try { if (!_n && _i["return"]) _i["return"](); } finally { if (_d) throw _e; } } return _arr; } return function (arr, i) { if (Array.isArray(arr)) { return arr; } else if (Symbol.iterator in Object(arr)) { return sliceIterator(arr, i); } else { throw new TypeError("Invalid attempt to destructure non-iterable instance"); } }; }();
@@ -9186,43 +9206,48 @@ function _classCallCheck(instance, Constructor) { if (!(instance instanceof Cons
 var ContainerBox =
 /** @param {THREE.Mesh} mesh */
 function ContainerBox(mesh) {
-    _classCallCheck(this, ContainerBox);
+  _classCallCheck(this, ContainerBox);
 
-    this.mesh = mesh;
+  this.mesh = mesh;
 };
 
 /**
- * 
- * @param {Container} container 
+ *
+ * @param {Container} container
  */
 
 
 function createContainerBoxes(container) {
-    /**
-     * @type {Map<ContainingVolume, ContainerBox>}
-     */
-    var boxes = new Map();
+  /**
+   * @type {Map<ContainingVolume, ContainerBox>}
+   */
+  var boxes = new Map();
 
-    container.volumes.forEach(function (cv) {
-        var mesh = _Asset2.default.CreateMesh();
-
-        var extent = cv.dimensions.vec3;
-        mesh.scale.copy(extent);
-        mesh.position.y += extent.y / 2;
-
-        mesh.material = mesh.material.clone();
-        mesh.material.color.setHex(0xffaaaa);
-        mesh.material.transparent = true;
-        mesh.material.opacity = .2;
-        mesh.material.side = THREE.BackSide;
-        mesh.material.polygonOffset = true;
-        mesh.material.polygonOffsetFactor = 1;
-        mesh.material.polygonOffsetUnits = 1;
-
-        boxes.set(cv, new ContainerBox(mesh));
-    });
-
+  if (!container || !container.volumes) {
+    console.warn("Container or container.volumes is undefined", container);
     return boxes;
+  }
+
+  container.volumes.forEach(function (cv) {
+    var mesh = _Asset2.default.CreateMesh();
+
+    var extent = cv.dimensions.vec3;
+    mesh.scale.copy(extent);
+    mesh.position.y += extent.y / 2;
+
+    mesh.material = mesh.material.clone();
+    mesh.material.color.setHex(0xffaaaa);
+    mesh.material.transparent = true;
+    mesh.material.opacity = 0.2;
+    mesh.material.side = THREE.BackSide;
+    mesh.material.polygonOffset = true;
+    mesh.material.polygonOffsetFactor = 1;
+    mesh.material.polygonOffsetUnits = 1;
+
+    boxes.set(cv, new ContainerBox(mesh));
+  });
+
+  return boxes;
 }
 
 var tempVec3 = new THREE.Vector3();
@@ -9231,59 +9256,62 @@ var tempVec3 = new THREE.Vector3();
 var views = new WeakMap();
 
 var ContainerView = function () {
-    /**
-     * 
-     * @param {Container} container 
-     * @param {THREE.Object3D} view
-     */
-    function ContainerView(container, view) {
-        _classCallCheck(this, ContainerView);
+  /**
+   *
+   * @param {Container} container
+   * @param {THREE.Object3D} view
+   */
+  function ContainerView(container, view) {
+    _classCallCheck(this, ContainerView);
 
-        // Store original dimensions
-        this.initializationBox3 = new THREE.Box3();
-        this.initializationBox3.setFromObject(view);
+    // Store original dimensions
+    this.initializationBox3 = new THREE.Box3();
+    this.initializationBox3.setFromObject(view);
 
-        views.set(container, this);
+    views.set(container, this);
 
-        this.container = container;
-        this.view = new THREE.Object3D();
-        this.view.add(view);
+    this.container = container;
+    this.view = new THREE.Object3D();
+    this.view.add(view);
 
-        _Asset2.default.StandardSceneObject(this.view);
-        _Asset2.default.ColorTemplates('Containers').Apply(this.view);
-
-        this.containerBoxes = createContainerBoxes(container);
-        var _iteratorNormalCompletion = true;
-        var _didIteratorError = false;
-        var _iteratorError = undefined;
-
-        try {
-            for (var _iterator = this.containerBoxes[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true) {
-                var _step$value = _slicedToArray(_step.value, 2),
-                    cv = _step$value[0],
-                    box = _step$value[1];
-
-                box.mesh.position.add(cv.position);
-                this.view.add(box.mesh);
-            }
-        } catch (err) {
-            _didIteratorError = true;
-            _iteratorError = err;
-        } finally {
-            try {
-                if (!_iteratorNormalCompletion && _iterator.return) {
-                    _iterator.return();
-                }
-            } finally {
-                if (_didIteratorError) {
-                    throw _iteratorError;
-                }
-            }
-        }
+    _Asset2.default.StandardSceneObject(this.view);
+    var colorTemplate = _Asset2.default.ColorTemplates("Containers");
+    if (colorTemplate) {
+      colorTemplate.Apply(this.view);
     }
 
-    //** @param {Input} input @param {Camera} cameraController */
-    /*InitSliderBoxes(input, cameraController, changeCallback, stopCallback){
+    this.containerBoxes = createContainerBoxes(container);
+    var _iteratorNormalCompletion = true;
+    var _didIteratorError = false;
+    var _iteratorError = undefined;
+
+    try {
+      for (var _iterator = this.containerBoxes[Symbol.iterator](), _step; !(_iteratorNormalCompletion = (_step = _iterator.next()).done); _iteratorNormalCompletion = true) {
+        var _step$value = _slicedToArray(_step.value, 2),
+            cv = _step$value[0],
+            box = _step$value[1];
+
+        box.mesh.position.add(cv.position);
+        this.view.add(box.mesh);
+      }
+    } catch (err) {
+      _didIteratorError = true;
+      _iteratorError = err;
+    } finally {
+      try {
+        if (!_iteratorNormalCompletion && _iterator.return) {
+          _iterator.return();
+        }
+      } finally {
+        if (_didIteratorError) {
+          throw _iteratorError;
+        }
+      }
+    }
+  }
+
+  //** @param {Input} input @param {Camera} cameraController */
+  /*InitSliderBoxes(input, cameraController, changeCallback, stopCallback){
         for(var box of this.containerBoxes.values()){
             box.UseInput(input, cameraController);
             box.On(sliderSignals.change, changeCallback);
@@ -9291,83 +9319,81 @@ var ContainerView = function () {
         }
     }*/
 
+  /**
+   * @param {Boolean} visible
+   * @param {THREE.Vector3} [padding]
+   */
+
+
+  _createClass(ContainerView, [{
+    key: "PlatformVisibility",
+    value: function PlatformVisibility(visible, padding) {
+      if (visible && this.platformMesh === undefined) {
+        if (padding === undefined) padding = new THREE.Vector3(0, 0.01, 0);
+
+        this.initializationBox3.getSize(tempVec3);
+
+        var planeGeom = new THREE.BoxGeometry(tempVec3.x + padding.x * 2, padding.y, tempVec3.z + padding.z * 2, 1, 1, 1);
+        var planeMaterial = _Asset2.default.CreateSolidMaterialMatte(_Asset2.default.ColorTemplates("Containers") ? _Asset2.default.ColorTemplates("Containers").Apply(0xffffff) : 0xcccccc);
+        this.platformMesh = new THREE.Mesh(planeGeom, planeMaterial);
+        _Asset2.default.ReceiveShadow(this.platformMesh);
+
+        this.platformMesh.position.y = 0.001;
+        this.view.add(this.platformMesh);
+      }
+
+      this.platformMesh.visible = visible;
+    }
+
     /**
-     * @param {Boolean} visible
-     * @param {THREE.Vector3} [padding]
+     * @param {Container} container
+     * @returns {ContainerView}
      */
 
+  }], [{
+    key: "Request",
+    value: function Request(container) {
+      var view = views.get(container);
+      if (!view) {
+        var boxes = createContainerBoxes(container);
+        var object3d = new THREE.Object3D();
+        var _iteratorNormalCompletion2 = true;
+        var _didIteratorError2 = false;
+        var _iteratorError2 = undefined;
 
-    _createClass(ContainerView, [{
-        key: "PlatformVisibility",
-        value: function PlatformVisibility(visible, padding) {
+        try {
+          for (var _iterator2 = boxes[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true) {
+            var _step2$value = _slicedToArray(_step2.value, 2),
+                cv = _step2$value[0],
+                box = _step2$value[1];
 
-            if (visible && this.platformMesh === undefined) {
-
-                if (padding === undefined) padding = new THREE.Vector3(0, .01, 0);
-
-                this.initializationBox3.getSize(tempVec3);
-
-                var planeGeom = new THREE.BoxGeometry(tempVec3.x + padding.x * 2, padding.y, tempVec3.z + padding.z * 2, 1, 1, 1);
-                var planeMaterial = new _Asset2.default.CreateSolidMaterialMatte(_Asset2.default.ColorTemplates('Containers').Apply(0xffffff));
-                this.platformMesh = new THREE.Mesh(planeGeom, planeMaterial);
-                _Asset2.default.ReceiveShadow(this.platformMesh);
-
-                this.platformMesh.position.y = .001;
-                this.view.add(this.platformMesh);
+            box.mesh.position.add(cv.position);
+            object3d.add(box.mesh);
+          }
+        } catch (err) {
+          _didIteratorError2 = true;
+          _iteratorError2 = err;
+        } finally {
+          try {
+            if (!_iteratorNormalCompletion2 && _iterator2.return) {
+              _iterator2.return();
             }
-
-            this.platformMesh.visible = visible;
+          } finally {
+            if (_didIteratorError2) {
+              throw _iteratorError2;
+            }
+          }
         }
 
-        /**
-         * @param {Container} container
-         * @returns {ContainerView}
-         */
+        view = new ContainerView(container, object3d);
+        views.set(container, view);
+        _Logger2.default.Warn("View not found for:", container);
+      }
+      return view;
+    }
+  }]);
 
-    }], [{
-        key: "Request",
-        value: function Request(container) {
-            var view = views.get(container);
-            if (!view) {
-                var boxes = createContainerBoxes(container);
-                var object3d = new THREE.Object3D();
-                var _iteratorNormalCompletion2 = true;
-                var _didIteratorError2 = false;
-                var _iteratorError2 = undefined;
-
-                try {
-                    for (var _iterator2 = boxes[Symbol.iterator](), _step2; !(_iteratorNormalCompletion2 = (_step2 = _iterator2.next()).done); _iteratorNormalCompletion2 = true) {
-                        var _step2$value = _slicedToArray(_step2.value, 2),
-                            cv = _step2$value[0],
-                            box = _step2$value[1];
-
-                        box.mesh.position.add(cv.position);
-                        object3d.add(box.mesh);
-                    }
-                } catch (err) {
-                    _didIteratorError2 = true;
-                    _iteratorError2 = err;
-                } finally {
-                    try {
-                        if (!_iteratorNormalCompletion2 && _iterator2.return) {
-                            _iterator2.return();
-                        }
-                    } finally {
-                        if (_didIteratorError2) {
-                            throw _iteratorError2;
-                        }
-                    }
-                }
-
-                view = new ContainerView(container, object3d);
-                views.set(container, view);
-                _Logger2.default.Warn('View not found for:', container);
-            }
-            return view;
-        }
-    }]);
-
-    return ContainerView;
+  return ContainerView;
 }();
 
 exports.default = ContainerView;
@@ -10443,7 +10469,7 @@ exports.default = CargoInput;
 
 
 Object.defineProperty(exports, "__esModule", {
-    value: true
+  value: true
 });
 
 var _createClass = function () { function defineProperties(target, props) { for (var i = 0; i < props.length; i++) { var descriptor = props[i]; descriptor.enumerable = descriptor.enumerable || false; descriptor.configurable = true; if ("value" in descriptor) descriptor.writable = true; Object.defineProperty(target, descriptor.key, descriptor); } } return function (Constructor, protoProps, staticProps) { if (protoProps) defineProperties(Constructor.prototype, protoProps); if (staticProps) defineProperties(Constructor, staticProps); return Constructor; }; }();
@@ -10491,9 +10517,9 @@ function _inherits(subClass, superClass) { if (typeof superClass !== "function" 
  */
 
 var signals = {
-    containerLoaded: 'containerLoaded',
-    sliderValueChange: 'sliderValueChange',
-    sliderValueStop: 'sliderValueStop'
+  containerLoaded: "containerLoaded",
+  sliderValueChange: "sliderValueChange",
+  sliderValueStop: "sliderValueStop"
 };
 
 /**
@@ -10503,137 +10529,136 @@ var signals = {
 
 /** @param {Container} container @param {THREE.Object3D} model */
 function createContainerView(container, model, units) {
-    var containerView = void 0;
-    if (model) {
-        containerView = new _ContainerView2.default(container, model);
-    } else {
-        containerView = _ContainerView2.default.Request(container);
-    }
+  var containerView = void 0;
+  if (model) {
+    containerView = new _ContainerView2.default(container, model);
+  } else {
+    containerView = _ContainerView2.default.Request(container);
+  }
 
-    var padding = 60 * units;
-    var thickness = 2 * units;
-    containerView.PlatformVisibility(true, new THREE.Vector3(padding, thickness, padding));
+  var padding = 60 * units;
+  var thickness = 2 * units;
+  containerView.PlatformVisibility(true, new THREE.Vector3(padding, thickness, padding));
 }
 
 var PackingSpaceInput = function (_LightDispatcher) {
-    _inherits(PackingSpaceInput, _LightDispatcher);
+  _inherits(PackingSpaceInput, _LightDispatcher);
 
-    /**
-     * @param {PackingSpaceInputParams} params 
-     */
-    function PackingSpaceInput(params) {
-        _classCallCheck(this, PackingSpaceInput);
+  /**
+   * @param {PackingSpaceInputParams} params
+   */
+  function PackingSpaceInput(params) {
+    _classCallCheck(this, PackingSpaceInput);
 
-        var _this = _possibleConstructorReturn(this, (PackingSpaceInput.__proto__ || Object.getPrototypeOf(PackingSpaceInput)).call(this));
+    var _this = _possibleConstructorReturn(this, (PackingSpaceInput.__proto__ || Object.getPrototypeOf(PackingSpaceInput)).call(this));
 
-        _this.params = params;
+    _this.params = params;
 
-        _this.packingSpace = new _PackingSpace2.default();
-        return _this;
+    _this.packingSpace = new _PackingSpace2.default();
+    return _this;
+  }
+
+  /** @ignore ignore */
+
+
+  _createClass(PackingSpaceInput, [{
+    key: "_Bind",
+    value: function _Bind(value) {
+      /** @type {App} */
+      var app = value;
     }
 
-    /** @ignore ignore */
+    /**
+     * Creates a dummy container, get an uid for later changes (or false on error)
+     * @param {Number} width
+     * @param {Number} length
+     * @param {Number} height
+     * @param {Number} weightCapacity
+     * @returns {Number|Boolean} uid or false if error
+     */
 
+  }, {
+    key: "FromInput",
+    value: function FromInput(width, length, height, weightCapacity) {
+      var container = new _Container2.default();
 
-    _createClass(PackingSpaceInput, [{
-        key: "_Bind",
-        value: function _Bind(value) {
-            /** @type {App} */
-            var app = value;
+      var containingVolume = new _ContainingVolume2.default(container);
+      containingVolume.dimensions.Set(width, length, height);
+      containingVolume.weightCapacity = weightCapacity;
+
+      container.Add(containingVolume);
+
+      var units = this.params.ux.params.units;
+      createContainerView(container, null, units);
+
+      this.packingSpace.AddContainer(container);
+
+      this.Dispatch(signals.containerLoaded, container);
+      return container.uid;
+    }
+
+    /**
+     * Load packing config, get an uid for later changes (or false on error)
+     * @param {PackingSpaceJSON} jsonObject
+     * @returns {Number|Boolean} uid or false if error
+     */
+
+  }, {
+    key: "Load",
+    value: function Load(jsonObject) {
+      /** @type {PackingSpaceJSON} jsonObject */
+      var data = void 0;
+      try {
+        data = typeof jsonObject === "string" ? JSON.parse(jsonObject) : jsonObject;
+      } catch (error) {
+        _Logger2.default.Warn("Error in PackingSpaceInput.Load, error/jsonObject:", error, jsonObject);
+        return false;
+      }
+
+      if (data.container) {
+        var container = void 0;
+        try {
+          container = _Container2.default.FromJSON(data.container);
+        } catch (error) {
+          _Logger2.default.Warn("Error in PackingSpaceInput.Load, error/jsonObject.container:", error, data.container);
+          return false;
         }
 
-        /**
-         * Creates a dummy container, get an uid for later changes (or false on error)
-         * @param {Number} width
-         * @param {Number} length
-         * @param {Number} height
-         * @param {Number} weightCapacity
-         * @returns {Number|Boolean} uid or false if error
-         */
+        if (!container.uid) container.SetUID();
+        var uid = container.uid;
 
-    }, {
-        key: "FromInput",
-        value: function FromInput(width, length, height, weightCapacity) {
-            var container = new _Container2.default();
-
-            var containingVolume = new _ContainingVolume2.default(container);
-            containingVolume.dimensions.Set(width, length, height);
-            containingVolume.weightCapacity = weightCapacity;
-
-            container.Add(containingVolume);
-
-            var units = this.params.ux.params.units;
-            createContainerView(container, null, units);
-
-            this.packingSpace.AddContainer(container);
-
-            this.Dispatch(signals.containerLoaded, container);
-            return container.uid;
+        var model = void 0;
+        if (data.view) {
+          try {
+            model = _Asset2.default.FromJSON(data.view);
+          } catch (error) {
+            _Logger2.default.Warn("Error in PackingSpaceInput.Load, error/jsonObject.view:", error, data.view);
+            model = null; // Fallback to no model
+          }
         }
 
-        /**
-         * Load packing config, get an uid for later changes (or false on error)
-         * @param {PackingSpaceJSON} jsonObject 
-         * @returns {Number|Boolean} uid or false if error
-         */
+        var units = this.params.ux.params.units;
+        createContainerView(container, model, units);
 
-    }, {
-        key: "Load",
-        value: function Load(jsonObject) {
+        this.packingSpace.AddContainer(container);
 
-            /** @type {PackingSpaceJSON} jsonObject */
-            var data = void 0;
-            try {
-                data = typeof jsonObject === 'string' ? JSON.parse(jsonObject) : jsonObject;
-            } catch (error) {
-                _Logger2.default.Warn('Error in PackingSpaceInput.Load, error/jsonObject:', error, jsonObject);
-                return false;
-            }
+        this.Dispatch(signals.containerLoaded, container);
+        return uid;
+      }
 
-            if (data.container) {
-                var container = void 0;
-                try {
-                    container = _Container2.default.FromJSON(data.container);
-                } catch (error) {
-                    _Logger2.default.Warn('Error in PackingSpaceInput.Load, error/jsonObject.container:', error, data.container);
-                    return false;
-                }
+      return false;
+    }
 
-                if (!container.uid) container.SetUID();
-                var uid = container.uid;
+    /** Enumeration of dispatched types */
 
-                var model = void 0;
-                if (data.view) {
-                    try {
-                        model = _Asset2.default.FromJSON(data.view);
-                    } catch (error) {
-                        _Logger2.default.Warn('Error in PackingSpaceInput.Load, error/jsonObject.view:', error, data.view);
-                        return false;
-                    }
-                }
+  }], [{
+    key: "signals",
+    get: function get() {
+      return signals;
+    }
+  }]);
 
-                var units = this.params.ux.params.units;
-                createContainerView(container, model, units);
-
-                this.packingSpace.AddContainer(container);
-
-                this.Dispatch(signals.containerLoaded, container);
-                return uid;
-            }
-
-            return false;
-        }
-
-        /** Enumeration of dispatched types */
-
-    }], [{
-        key: "signals",
-        get: function get() {
-            return signals;
-        }
-    }]);
-
-    return PackingSpaceInput;
+  return PackingSpaceInput;
 }(_LightDispatcher3.default);
 
 exports.default = PackingSpaceInput;

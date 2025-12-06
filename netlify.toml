@@ -1,5 +1,5 @@
 [build]
-  command = "npm run example"
+  command = "npm run lib && npm run example"
   publish = "."
 
 [[redirects]]
