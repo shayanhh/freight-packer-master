@@ -5,11 +5,11 @@
   "main": "src/FreightPacker.js",
   "scripts": {
     "compile": "webpack",
-    "lib": "SET NODE_ENV=development && webpack --config webpack/lib.config.js",
-    "editor": "SET NODE_ENV=development && webpack --config webpack/editor.config.js",
-    "example": "SET NODE_ENV=development && webpack --config webpack/dev.config.js",
-    "build": "SET NODE_ENV=production && webpack --config webpack/prod.config.js",
-    "loader": "SET NODE_ENV=development && webpack --config webpack/loader.config.js",
+    "lib": "cross-env NODE_ENV=development webpack --config webpack/lib.config.js",
+    "editor": "cross-env NODE_ENV=development webpack --config webpack/editor.config.js",
+    "example": "cross-env NODE_ENV=development webpack --config webpack/dev.config.js",
+    "build": "cross-env NODE_ENV=production webpack --config webpack/prod.config.js",
+    "loader": "cross-env NODE_ENV=development webpack --config webpack/loader.config.js",
     "test": "jest",
     "watch": "jest --watch"
   },
@@ -36,6 +36,7 @@
   },
   "devDependencies": {
     "babel-plugin-transform-async-to-generator": "^6.24.1",
+    "cross-env": "^10.1.0",
     "jest": "^23.6.0",
     "raw-loader": "^0.5.1"
   },

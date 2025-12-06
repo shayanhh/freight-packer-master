@@ -1,0 +1,8 @@
+[build]
+  command = "npm run example"
+  publish = "."
+
+[[redirects]]
+  from = "/"
+  to = "/example/"
+  status = 301
